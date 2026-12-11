@@ -20,4 +20,17 @@
     <string name="type_dataset">Dataset</string>
     <string name="type_software">Software</string>
     <string name="type_other">Other</string>
+    <string name="catalog">Catalog</string>
+    <string name="favorites">Favorites</string>
+    <string name="empty_favorites">No favorite publications yet</string>
+    <string name="favorite_add">Add to favorites</string>
+    <string name="favorite_remove">Remove from favorites</string>
+    <string name="offline_notice">Showing saved data</string>
+    <string name="select_publication">Select a publication from the list</string>
+    <string name="language_switch">RU</string>
+    <string name="export_favorites">Export favorites</string>
+    <string name="export_saved">File saved: %1$s</string>
+    <string name="download_started">File download started</string>
+    <string name="export_failed">Could not export the file</string>
+    <string name="storage_failed">Could not save your change</string>
 </resources>

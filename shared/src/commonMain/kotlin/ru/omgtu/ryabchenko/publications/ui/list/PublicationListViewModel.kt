@@ -7,11 +7,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.omgtu.ryabchenko.publications.domain.LoadException
 import ru.omgtu.ryabchenko.publications.domain.LoadPublicationsUseCase
 import ru.omgtu.ryabchenko.publications.domain.Publication
+import ru.omgtu.ryabchenko.publications.domain.PublicationData
 import ru.omgtu.ryabchenko.publications.domain.PublicationRepository
 import ru.omgtu.ryabchenko.publications.ui.model.toCardUi
 import ru.omgtu.ryabchenko.publications.ui.navigation.Navigator
@@ -28,7 +28,7 @@ class PublicationListViewModel(
     private val _state = MutableStateFlow<PublicationListState>(PublicationListState.Loading(query = ""))
     val state: StateFlow<PublicationListState> = _state.asStateFlow()
 
-    private var searchJob: Job? = null
+    private var loadJob: Job? = null
 
     init {
         loadFirstPage()
@@ -44,23 +44,23 @@ class PublicationListViewModel(
     }
 
     private fun loadFirstPage() {
+        loadJob?.cancel()
         _state.value = PublicationListState.Loading(query = "")
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             val result = loadPublications.firstPage()
             _state.value = result.toLoadedState(query = "", hasMore = loadPublications.hasMore)
         }
     }
 
     private fun onQueryChanged(value: String) {
-        _state.update { it.withQuery(value) }
-        searchJob?.cancel()
+        loadJob?.cancel()
         if (value.isBlank()) {
             loadFirstPage()
             return
         }
-        searchJob = viewModelScope.launch {
+        _state.value = PublicationListState.Loading(query = value)
+        loadJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
-            _state.value = PublicationListState.Loading(query = value)
             val result = repository.searchPublications(value.trim())
             if (_state.value.query != value) return@launch
             _state.value = result.toLoadedState(query = value, hasMore = false)
@@ -76,15 +76,16 @@ class PublicationListViewModel(
         val current = _state.value
         if (current !is PublicationListState.Loaded || current.isLoadingMore || !current.hasMore) return
         _state.value = current.copy(isLoadingMore = true, loadMoreError = null)
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             val result = loadPublications.loadNext()
             val updated = _state.value
             if (updated !is PublicationListState.Loaded) return@launch
             result.fold(
                 onSuccess = { page ->
                     _state.value = updated.copy(
-                        items = updated.items + page.map { it.toCardUi() },
+                        items = (updated.items + page.value.map { it.toCardUi() }).distinctBy { it.id },
                         hasMore = loadPublications.hasMore,
+                        fromCache = updated.fromCache || page.fromCache,
                         isLoadingMore = false,
                     )
                 },
@@ -95,9 +96,17 @@ class PublicationListViewModel(
         }
     }
 
-    private fun Result<List<Publication>>.toLoadedState(query: String, hasMore: Boolean): PublicationListState = fold(
-        onSuccess = { items ->
-            PublicationListState.Loaded(query = query, items = items.map { it.toCardUi() }, hasMore = hasMore)
+    private fun Result<PublicationData<List<Publication>>>.toLoadedState(
+        query: String,
+        hasMore: Boolean,
+    ): PublicationListState = fold(
+        onSuccess = { data ->
+            PublicationListState.Loaded(
+                query = query,
+                items = data.value.distinctBy { it.id }.map { it.toCardUi() },
+                hasMore = hasMore,
+                fromCache = data.fromCache,
+            )
         },
         onFailure = { error ->
             PublicationListState.Failed(query = query, error = error.asLoadException())

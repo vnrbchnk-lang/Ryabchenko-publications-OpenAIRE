@@ -1,5 +1,8 @@
 package ru.omgtu.ryabchenko.publications.domain
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class Publication(
     val id: String,
     val mainTitle: String,
