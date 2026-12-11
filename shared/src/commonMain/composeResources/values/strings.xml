@@ -20,4 +20,17 @@
     <string name="type_dataset">Датасет</string>
     <string name="type_software">Программа</string>
     <string name="type_other">Другое</string>
+    <string name="catalog">Каталог</string>
+    <string name="favorites">Избранное</string>
+    <string name="empty_favorites">В избранном пока нет публикаций</string>
+    <string name="favorite_add">Добавить в избранное</string>
+    <string name="favorite_remove">Убрать из избранного</string>
+    <string name="offline_notice">Показаны сохранённые данные</string>
+    <string name="select_publication">Выберите публикацию в списке</string>
+    <string name="language_switch">EN</string>
+    <string name="export_favorites">Экспортировать избранное</string>
+    <string name="export_saved">Файл сохранён: %1$s</string>
+    <string name="download_started">Началось скачивание файла</string>
+    <string name="export_failed">Не удалось экспортировать файл</string>
+    <string name="storage_failed">Не удалось сохранить изменение</string>
 </resources>
